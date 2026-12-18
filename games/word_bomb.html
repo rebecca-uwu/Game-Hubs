@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Word Bomb — Pasture &amp; Pixel</title>
+<style>
+  :root {
+    --bg-0: #080c18;
+    --bg-1: #0f172a;
+    --bg-2: #162038;
+    --card: #121a2f;
+    --card-hi: #1b2642;
+    --line: rgba(148, 163, 184, 0.16);
+    --line-hi: rgba(148, 163, 184, 0.34);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #f59e0b;
+    --accent-2: #ef4444;
+    --good: #10b981;
+    --info: #38bdf8;
+    --purple: #a78bfa;
+    --danger: #f43f5e;
+    --radius: 16px;
+    --shadow: 0 18px 45px rgba(0, 0, 0, 0.48);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(245, 158, 11, 0.13), transparent 38%),
+      radial-gradient(circle at 80% 90%, rgba(239, 68, 68, 0.11), transparent 42%),
+      linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  button, input, select { font-family: inherit; }
+
+  .hidden { display: none !important; }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(8, 12, 24, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+  }
+  .header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(239,68,68,0.28));
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .brand h1 span { color: var(--accent); }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.12s;
+    user-select: none;
+  }
+  .pill:hover { border-color: var(--line-hi); background: var(--card-hi); }
+  .pill:active { transform: scale(0.97); }
+  .pill-danger {
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.35);
+    background: rgba(244, 63, 94, 0.12);
+  }
+  .pill-danger:hover {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(244, 63, 94, 0.55);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .dot.ok { background: var(--good); box-shadow: 0 0 8px rgba(16,185,129,0.7); }
+  .dot.off { background: var(--danger); }
+  .dot.local { background: var(--info); box-shadow: 0 0 8px rgba(56,189,248,0.5); }
+
+  /* Server Settings Popover */
+  .server-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(360px, calc(100vw - 32px));
+    z-index: 45;
+    padding: 16px;
+    border-radius: 16px;
+    background: #10182b;
+    border: 1px solid var(--line-hi);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7);
+  }
+  .server-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .server-pop-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .server-pop-status {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.45;
+    word-break: break-all;
+  }
+  .server-pop-status strong { color: #e2e8f0; }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Reconnect Banner */
+  .reconnect-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .reconnect-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 15px;
+    height: 15px;
+    border: 2.5px solid rgba(253, 230, 138, 0.3);
+    border-top-color: #fde047;
+    border-radius: 50%;
+    animation: spinSlow 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* Cards & Buttons */
+  .card {
+    background: linear-gradient(175deg, rgba(22, 32, 56, 0.92), rgba(14, 21, 39, 0.96));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: transform 0.12s, filter 0.18s, background 0.18s, border-color 0.18s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #f97316);
+    color: #0b0f19;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-info {
+    background: linear-gradient(135deg, var(--info), #6366f1);
+    color: #060b16;
+    box-shadow: 0 8px 22px rgba(56, 189, 248, 0.24);
+  }
+  .btn-info:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-good {
+    background: linear-gradient(135deg, var(--good), #059669);
+    color: #04130c;
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.26);
+  }
+  .btn-good:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--line-hi);
+  }
+
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .input, .select {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: rgba(8, 12, 24, 0.85);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+
+  /* Home View */
+  .home-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+    align-items: start;
+    margin: auto 0;
+  }
+  @media (max-width: 860px) {
+    .home-grid { grid-template-columns: 1fr; }
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+  }
+  .hero-title {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .hero-title span {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-copy {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 540px;
+  }
+  .feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .chip {
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .chip-btn {
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .chip-btn:hover {
+    border-color: var(--accent);
+    background: rgba(245, 158, 11, 0.12);
+  }
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .avatar-btn {
+    aspect-ratio: 1;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.18s, background 0.18s;
+  }
+  .avatar-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .avatar-btn.active {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    transform: scale(1.06);
+  }
+  .join-row {
+    display: flex;
+    gap: 8px;
+  }
+  .code-input {
+    text-transform: uppercase;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    text-align: center;
+    font-weight: 800;
+  }
+  .error-banner {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.4);
+    color: #fecdd3;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 12px 0;
+  }
+  .divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* Lobby View */
+  .lobby-grid {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+    flex: 1;
+  }
+  @media (max-width: 860px) {
+    .lobby-grid { grid-template-columns: 1fr; }
+  }
+  .room-code-box {
+    text-align: center;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(8, 12, 24, 0.72);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    margin-bottom: 14px;
+  }
+  .room-code-value {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.24em;
+    color: var(--accent);
+    margin: 4px 0 12px;
+  }
+  .player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .player-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+  }
+  .player-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .p-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .p-name {
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .settings-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Game Arena */
+  .arena-wrap {
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 16px;
+    flex: 1;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .arena-wrap { grid-template-columns: 1fr; }
+  }
+  .arena-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .arena-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .event-banner {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .event-banner.solved { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: rgba(16,185,129,0.12); }
+  .event-banner.exploded { border-color: rgba(239,68,68,0.6); color: #fca5a5; background: rgba(239,68,68,0.15); }
+  .event-banner.bonus { border-color: rgba(245,158,11,0.65); color: #fde68a; background: rgba(245,158,11,0.16); }
+
+  /* Bomb Centerpiece */
+  .bomb-stage {
+    position: relative;
+    padding: 22px 16px;
+    border-radius: 20px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.14), transparent 55%),
+      rgba(8, 12, 24, 0.8);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    overflow: hidden;
+  }
+  @keyframes shakeScreen {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-7px, 4px); }
+    40% { transform: translate(7px, -4px); }
+    60% { transform: translate(-5px, -3px); }
+    80% { transform: translate(5px, 3px); }
+  }
+  .shake { animation: shakeScreen 0.36s ease; }
+
+  .bomb-ring-wrap {
+    position: relative;
+    width: 190px;
+    height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bomb-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .bomb-core {
+    width: 144px;
+    height: 144px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #334155, #0f172a 65%, #020617 100%);
+    border: 2px solid rgba(245, 158, 11, 0.5);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), inset 0 2px 10px rgba(255,255,255,0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+    z-index: 2;
+  }
+  @keyframes pulseDanger {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(239, 68, 68, 0.35); }
+    50% { transform: scale(1.055); box-shadow: 0 0 38px rgba(239, 68, 68, 0.72); }
+  }
+  .bomb-core.danger {
+    border-color: var(--accent-2);
+    animation: pulseDanger 0.55s infinite;
+  }
+  .bomb-core.checking {
+    border-color: var(--info);
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+  }
+  .prompt-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+  .prompt-text {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #fde047;
+    text-shadow: 0 0 18px rgba(245, 158, 11, 0.6);
+    line-height: 1;
+  }
+  .timer-readout {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .turn-indicator {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e2e8f0;
+    text-align: center;
+  }
+  .live-preview-bubble {
+    min-height: 36px;
+    padding: 6px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px dashed var(--line-hi);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hl-match {
+    color: #0b0f19;
+    background: var(--accent);
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+
+  /* Players Grid around Arena */
+  .players-arena-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  .p-card {
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(18, 26, 47, 0.85);
+    border: 1.5px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+  .p-card.active {
+    border-color: var(--accent);
+    background: rgba(245, 158, 11, 0.13);
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.3);
+    transform: translateY(-2px);
+  }
+  .p-card.dead {
+    opacity: 0.44;
+    filter: grayscale(0.75);
+  }
+  .p-card-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 800;
+    max-width: 100%;
+  }
+  .p-card-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .p-streak {
+    font-size: 10px;
+    font-weight: 800;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 999px;
+    padding: 1px 6px;
+  }
+  .p-hearts { font-size: 13px; letter-spacing: 2px; min-height: 18px; }
+  .p-last {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: #93c5fd;
+    font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-height: 14px;
+  }
+  .p-bomb-tag {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    font-size: 18px;
+    filter: drop-shadow(0 4px 8px rgba(239,68,68,0.65));
+  }
+
+  /* Input Box */
+  .submit-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+  }
+  .submit-row {
+    display: flex;
+    gap: 8px;
+  }
+  .word-input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: #060a14;
+    border: 2px solid var(--line-hi);
+    color: #fff;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 19px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    outline: none;
+    text-align: center;
+  }
+  .word-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22);
+  }
+  .word-input:disabled { opacity: 0.45; }
+  .feedback-line {
+    min-height: 18px;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    color: #fda4af;
+  }
+
+  /* Bonus Letters */
+  .alpha-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .alpha-tile {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .alpha-tile.used {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: var(--good);
+    color: #6ee7b7;
+  }
+
+  /* Sidebar: Recent Words + Chat */
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .recent-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 130px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  .rw-pill {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #bae6fd;
+  }
+  .chat-log {
+    height: 195px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0;
+    padding-right: 4px;
+  }
+  .chat-msg {
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    word-break: break-word;
+  }
+  .chat-msg.system { color: #fcd34d; background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.25); }
+  .chat-msg.win { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); font-weight: 700; }
+  .chat-sender { font-weight: 800; color: var(--info); margin-right: 4px; }
+
+  /* Finish Modal */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(5, 8, 16, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    text-align: center;
+  }
+  .winner-emoji { font-size: 56px; margin-bottom: 6px; }
+  .winner-name { font-size: 26px; font-weight: 900; color: #fde047; }
+  .scoreboard {
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .sb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .sb-row.winner {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: #1e293b;
+    border: 1px solid var(--line-hi);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: var(--shadow);
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">💣</div>
+        <div>
+          <h1>WORD <span>BOMB</span></h1>
+          <div class="brand-sub">Hot Potato Typing Party • 1–12 Players</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="/" class="pill">← Hub</a>
+        <button type="button" class="pill" id="conn-pill" title="Configure WebSocket server URL">
+          <span class="dot" id="conn-dot"></span>
+          <span id="conn-label">Connecting…</span>
+        </button>
+        <button type="button" class="pill" id="btn-sfx">🔊 SFX</button>
+        <button type="button" class="pill pill-danger hidden" id="btn-leave">Leave Room</button>
+      </div>
+
+      <!-- Inline Server Settings Popover -->
+      <div id="server-popover" class="server-popover hidden" role="dialog" aria-label="Multiplayer Server Settings">
+        <div class="server-pop-head">
+          <span class="server-pop-title">🌐 Multiplayer Server</span>
+          <button type="button" class="pill" id="btn-pop-close" style="padding:2px 8px; font-size:11px;">✕</button>
+        </div>
+        <div class="server-pop-status" id="server-pop-status">Status: Checking…</div>
+        <label class="field-label" for="input-server-url">Custom WebSocket URL</label>
+        <input id="input-server-url" class="input" type="text" placeholder="ws://localhost:3000" style="font-size:12px; padding:9px 11px;" />
+        <div id="server-pop-error" class="error-banner hidden" style="margin-top:8px;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button type="button" class="btn btn-primary" id="btn-server-connect" style="flex:1; padding:8px 12px; font-size:12px;">Connect</button>
+          <button type="button" class="btn btn-ghost" id="btn-server-reset" style="padding:8px 12px; font-size:12px;">Reset to Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- RECONNECTING BANNER (Shown inside Lobby & Arena on disconnect) -->
+    <div id="reconnect-banner" class="reconnect-banner hidden">
+      <div class="reconnect-left">
+        <span class="spinner"></span>
+        <span id="reconnect-text">Connection lost — reconnecting…</span>
+      </div>
+      <button type="button" class="pill pill-danger" id="btn-reconnect-cancel">Leave Room</button>
+    </div>
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="home-grid">
+      <div class="card">
+        <div class="hero-tag">⚡ Zero-Install Multiplayer</div>
+        <h2 class="hero-title">Beat the ticking fuse.<br /><span>Type or boom.</span></h2>
+        <p class="hero-copy">
+          A hot-potato bomb ticks around the circle with a 2- or 3-letter prompt syllable. Type a real English word containing those letters before the fuse runs out—live typing broadcasts to everyone in the room!
+        </p>
+        <div class="feature-chips">
+          <span class="chip">🌐 5-Char Live Rooms</span>
+          <span class="chip">👀 Real-Time Typing Preview</span>
+          <span class="chip">❤️ Alphabet Bonus Hearts</span>
+          <span class="chip">🤖 Smart Practice Bots</span>
+          <span class="chip">📖 Built-in + Online Dictionary</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="field-label" for="input-name">Your Nickname</label>
+        <input id="input-name" class="input" type="text" maxlength="16" placeholder="Enter nickname..." />
+
+        <div style="margin-top: 12px;">
+          <span class="field-label">Avatar</span>
+          <div class="avatar-grid" id="avatar-picker"></div>
+        </div>
+
+        <button type="button" id="btn-create" class="btn btn-primary" style="width:100%; margin-top:16px;">
+          🔥 Create Live Room
+        </button>
+
+        <div class="divider">or join with room code</div>
+
+        <div class="join-row">
+          <input id="input-code" class="input code-input" type="text" maxlength="80" placeholder="AB12C" />
+          <button type="button" id="btn-join" class="btn btn-info">Join</button>
+        </div>
+
+        <div class="divider">offline / quick warmup</div>
+
+        <button type="button" id="btn-solo" class="btn btn-ghost" style="width:100%;">
+          🤖 Solo Practice vs Bots
+        </button>
+
+        <div id="home-error" class="error-banner hidden"></div>
+      </div>
+    </section>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="lobby-grid hidden">
+      <div class="card">
+        <div class="room-code-box">
+          <div class="field-label" style="margin-bottom:2px;">Room Code</div>
+          <div class="room-code-value" id="lobby-code">-----</div>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" id="btn-copy-code" style="padding:7px 12px; font-size:12px;">Copy Code</button>
+            <button type="button" class="btn btn-info" id="btn-copy-link" style="padding:7px 12px; font-size:12px;">Copy Invite Link</button>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="field-label" style="margin:0;">Players (<span id="lobby-count">0</span>/12)</span>
+          <button type="button" class="btn btn-ghost" id="btn-add-bot" style="padding:5px 10px; font-size:11px;">+ Add Bot</button>
+        </div>
+        <div class="player-list" id="lobby-players"></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-good" id="btn-start" style="width:100%; font-size:14px;">
+            💣 Start Match
+          </button>
+          <div id="wait-host-note" class="hidden" style="text-align:center; font-size:12px; color:var(--muted); font-weight:700; padding:10px;">
+            Waiting for the host to start…
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:800; margin-bottom:12px;">Match Settings</h3>
+          <div class="settings-grid">
+            <div>
+              <label class="field-label" for="set-lives">Starting Hearts</label>
+              <select id="set-lives" class="select">
+                <option value="2">2 Hearts (Fast)</option>
+                <option value="3" selected>3 Hearts (Classic)</option>
+                <option value="4">4 Hearts</option>
+                <option value="5">5 Hearts (Marathon)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-duration">Fuse Timer</label>
+              <select id="set-duration" class="select">
+                <option value="7">7s (Turbo)</option>
+                <option value="10" selected>10s (Classic)</option>
+                <option value="12">12s (Chill)</option>
+                <option value="15">15s (Easy)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-diff">Prompt Difficulty</label>
+              <select id="set-diff" class="select">
+                <option value="easy">Easy (Common 2-Letter)</option>
+                <option value="normal" selected>Normal (2–3 Letter Mix)</option>
+                <option value="hard">Hard (Tricky 3-Letter)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-dict">Dictionary Mode</label>
+              <select id="set-dict" class="select">
+                <option value="hybrid" selected>Standard (Built-in + Online)</option>
+                <option value="relaxed">Relaxed (Offline-Friendly)</option>
+              </select>
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:9px; font-size:13px; font-weight:700; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="set-bonus" checked style="width:16px; height:16px; accent-color:var(--accent);" />
+            <span>Bonus Hearts (fill the 22-letter bar for +1 ❤️)</span>
+          </label>
+        </div>
+
+        <div id="lobby-chat-box">
+          <div class="field-label">Room Chat</div>
+          <div class="chat-log" id="lobby-chat-log" style="height:145px;"></div>
+          <form class="join-row" id="lobby-chat-form">
+            <input class="input" id="lobby-chat-input" type="text" maxlength="80" placeholder="Say hi or share rules..." />
+            <button type="submit" class="btn btn-ghost">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARENA VIEW -->
+    <section id="view-arena" class="arena-wrap hidden">
+      <div class="arena-main">
+        <div class="arena-hud">
+          <button type="button" class="chip chip-btn" id="hud-room-btn" title="Copy room code">
+            Round <span id="hud-round">1</span> • Room <span id="hud-code">LOCAL</span>
+          </button>
+          <div id="event-banner" class="event-banner">Match ready!</div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="pill hidden" id="btn-arena-lobby">↩ Lobby</button>
+          </div>
+        </div>
+
+        <div class="bomb-stage" id="bomb-stage">
+          <div class="turn-indicator" id="turn-indicator">Waiting…</div>
+
+          <div class="bomb-ring-wrap">
+            <svg class="bomb-ring-svg" viewBox="0 0 180 180">
+              <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+              <circle id="fuse-ring" cx="90" cy="90" r="80" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="502.65" stroke-dashoffset="0" />
+            </svg>
+            <div class="bomb-core" id="bomb-core">
+              <span class="prompt-label">Contains</span>
+              <div class="prompt-text" id="prompt-text">--</div>
+              <div class="timer-readout" id="timer-readout">10.0s</div>
+            </div>
+          </div>
+
+          <div class="live-preview-bubble" id="live-preview">&nbsp;</div>
+
+          <form class="submit-bar" id="submit-form" autocomplete="off">
+            <div class="submit-row">
+              <input
+                id="wb-input"
+                class="word-input"
+                type="text"
+                maxlength="32"
+                autocapitalize="characters"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="send"
+                placeholder="TYPE WORD..."
+              />
+              <button type="submit" id="btn-submit" class="btn btn-primary">SEND</button>
+            </div>
+            <div class="feedback-line" id="wb-feedback"></div>
+          </form>
+
+          <div class="players-arena-grid" id="arena-players"></div>
+        </div>
+
+        <div class="card" id="bonus-card" style="padding:14px;">
+          <div class="field-label" style="text-align:center; margin-bottom:8px;">Bonus Heart Alphabet (22 Letters)</div>
+          <div class="alpha-bar" id="alpha-bar"></div>
+        </div>
+      </div>
+
+      <aside class="side-col">
+        <div class="card" style="padding:16px;">
+          <div class="field-label" style="margin:0;">Used Words (<span id="used-count">0</span>)</div>
+          <div class="recent-words" id="recent-words"></div>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <div class="field-label" style="margin:0;">Live Chat</div>
+          <div class="chat-log" id="arena-chat-log"></div>
+          <form class="join-row" id="arena-chat-form">
+            <input class="input" id="arena-chat-input" type="text" maxlength="80" placeholder="Chat..." style="padding:8px 10px; font-size:12px;" />
+            <button type="submit" class="btn btn-ghost" style="padding:8px 12px; font-size:12px;">Send</button>
+          </form>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- FINISH MODAL -->
+  <div id="finish-modal" class="overlay hidden">
+    <div class="card modal">
+      <div class="winner-emoji">🏆</div>
+      <div class="field-label" style="margin-bottom:2px;">Match Winner</div>
+      <div class="winner-name" id="finish-winner">—</div>
+      <div class="scoreboard" id="finish-scoreboard"></div>
+      <div id="finish-wait-note" class="hidden" style="font-size:12px; color:var(--muted); font-weight:700; margin-bottom:12px;">
+        Waiting for the host to start another round or return to lobby…
+      </div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btn-rematch">🔥 Play Again</button>
+        <button type="button" class="btn btn-ghost" id="btn-finish-lobby">↩ Lobby</button>
+        <button type="button" class="btn btn-ghost" id="btn-finish-leave">Leave Room</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const AVATARS = ['💣', '🦊', '🐼', '🐸', '🐱', '🚀', '⚡', '🔥', '👑', '🐮', '🦄', '🐧'];
+  const BONUS_ALPHABET = 'ABCDEFGHIJKLMNOPRSTUVY';
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 80;
+  const RECONNECT_DELAYS = [1500, 3000, 5000, 8000];
+  const BOT_ROSTER = [
+    { name: 'FuseBot', avatar: '🤖' },
+    { name: 'Sparky', avatar: '⚡' },
+    { name: 'Typo', avatar: '🦊' },
+    { name: 'Vocab', avatar: '🦉' },
+    { name: 'Blaze', avatar: '🔥' },
+    { name: 'Byte', avatar: '👾' },
+    { name: 'Clover', avatar: '🐸' },
+    { name: 'Nova', avatar: '🚀' },
+    { name: 'Pixel', avatar: '🐱' },
+    { name: 'Mittens', avatar: '🐼' },
+    { name: 'Daisy', avatar: '🐮' }
+  ];
+
+  // Rich teen-safe English word bank for Solo Practice & prompt generation
+  const LOCAL_WORDS = `
+about above abroad absorb accent accept access accord account across action active actual adapt adjust admire admit adopt adult advance advent advice advise affair affect afford afraid after again against agency agenda agent agree ahead alarm album alert alien align alike alive allow almost alone along already also alter always amaze amber amend among amount amuse anchor ancient angel anger angle angry animal ankle annoy annual answer anthem anyone anyway apart appeal appear apple apply april arcade archer arctic arena argue arise armor around arrange arrest arrival arrive arrow artist ascend aside asleep aspect assert assess assign assist assume assure attach attack attain attend attic attract audio audit august author auto autumn avatar avenue avoid awake award aware away awesome
+baby back bacon badge baffle bag bagel baker balance balcony ball ballet balloon bamboo banana band bandit banjo bank banner bar bargain bark barn barrel barrier base baseball basic basin basis basket batch bath battery battle beach beacon beam bean bear beard beast beat beauty became become bed bedroom beef before begin behalf behave behind being belief believe bell belly belong below belt bench bend beneath berry beside best better between beyond bicycle bid big bike bill billion bind biology birch bird birth biscuit bishop bit bite bitter black blade blame blank blanket blast blaze bleak blend bless blind blink bliss block bloom blossom blow blue bluff blunt blur blush board boast boat body boil bold bolt bomb bond bone bonus book boom boost boot border bore born borrow boss both bother bottle bottom bounce bound bounty bow bowl box brace bracket brain brake branch brand brass brave bread break breath breathe breeze brick bride bridge brief bright bring brisk broad bronze brook broom brother brown brush bubble bucket buckle budget buffalo buffet bug build bulb bulk bull bullet bump bunch bundle bunker bunny burden burger burn burst bury bus bush business busy butter button buzz
+cabin cable cactus cafe cage cake call calm camel camera camp campus canal cancel candle candy cane cannon canoe canon canvas canyon cap cape capital captain capture car carbon card care career careful carpet carrot carry cart carve case cash casino cast castle casual cat catch category cater cattle cause caution cave cease cedar ceiling cell cement center central century cereal certain chain chair chalk challenge chamber champ chance change channel chaos chapter charge charm chart chase chat cheap check cheek cheer cheese chef cherry chest chew chicken chief child chill chime chimney chin chip choice choose chop chord chorus chosen chrome church cider cinema circle circuit circus city claim clamp clang clap clarity clash clasp class classic clause claw clay clean clear clerk clever click client cliff climb cling clinic clip cloak clock clone close closet cloth cloud clove clover clown club clue clumsy cluster coach coal coast coat cobra cocoa coconut code coffee coil coin cold collar collect college colony color column comb combat combine come comedy comfort comic coming command comment commit common company compare compass compel compete compile complex comply compose computer concept concern concert conclude concrete condition conduct confer confess confirm conflict confuse connect conquer consent consider consist console construct consult consume contact contain content contest context continue contract contrast control convert convey cook cookie cool copper copy coral cord core cork corn corner correct corridor cost costume cotton couch cough could council count counter country county couple coupon courage course court cousin cover cow cowboy cozy crab crack craft crane crash crate crawl craze crazy cream create creature credit creek creep crest crew cricket crime crisp critic crop cross crow crowd crown crucial crude cruise crumb crunch crush crust crystal cube cucumber culture cup cupboard curb cure curious curl current curry curse curtain curve cushion custom cute cycle
+dagger daily dairy daisy dam damage damp dance danger dare dark darling dart dash data date daughter dawn day dead deal dear debate decade decay decent decide decimal deck declare decline decorate decrease deep deer defeat defend defense define degree delay delete delight deliver demand denim dense dental dent depart depend depict deploy depot depth derive descend describe desert design desk despair despite dessert destroy detail detect deter develop device devil devote dial dialog diamond diary dice dictionary die diesel diet differ digest digital dignity dim dime dine dinner dinosaur dip direct dirt dirty disable disagree discard discover discuss disease dish disk dismiss display dispute distance distant distinct distract disturb ditch dive diverge diverse divide divine dizzy dock doctor dodge dog doll dollar dolphin domain dome donate donkey donor door dose dot double doubt dough dove down dozen draft drag dragon drain drama dramatic drape draw drawer dread dream dress drift drill drink drip drive driver drop drought drown drum dry duck due duel duke dull dump dune dunk during dusk dust dusty duty dwarf dwell dynamic
+each eager eagle ear early earn earth ease easily east easy echo eclipse edge edit editor educate effect effort egg eight either elastic elbow elder elect electric element elephant elevate elite else email embrace emerge emotion empire employ empty enable enchant encore end endless endure enemy energy enforce engage engine enhance enjoy enormous enough enrich enroll ensure enter entire entry envelope envy epic equal equip equipment era erase erode error erupt escape essay essence estate eternal ethic evaluate even evening event ever every everyone exact exam example exceed excel except exchange excite exclude excuse execute exercise exhale exist exit exotic expand expect expel expend expense expert expire explain explode explore export expose express extend extent extra extreme eye eyebrow
+fabric face facet fact factor fade fail faint fair fairy faith fake fall false fame family famous fan fancy fang fantasy far fare farm farmer fashion fast fasten fat fatal fate father fault favor favorite fear feast feat feather feature fee feed feel fellow felt fence fender ferry festival fetch fever few fiber fiction field fierce fifteen fifth fifty fight figure file fill film filter final finance find fine finger finish finite fire fireplace firm first fish fist fit five fix flag flame flank flap flare flash flask flat flavor flaw flee fleet flesh flex flight fling flint flip float flock flood floor flora flour flow flower fluid fluke flush flute fly foam focus fog foil fold folk follow fond food fool foot football force ford forest forever forge forget forgive fork form formal format former formula fort forth fortune forty forum forward fossil foster found foundation four fox fraction fragile frame frank frantic fraud free freedom freeze freight french fresh fret friday friend friendly fringe frog front frost frown frozen fruit fuel fulfill full fume fun function fund funeral funny fur furnace fury fuse future
+gadget gain galaxy gale gallery gallon gallop game gaming gap garage garbage garden garlic garment gas gasp gate gather gauge gave gaze gear gecko gem gender general generate generous genie genius gentle genuine germ gesture get ghost giant gift giggle ginger giraffe girl give glad glance glare glass glaze gleam glide glimpse globe gloom glory gloss glove glow glue gnaw goal goat goblet gold golden golf gone good goose gorge gorilla gossip got govern gown grab grace grade gradual grain grammar grand grant grape graph grasp grass grateful grave gravel gravity gray graze great greed greedy green greet grief grill grim grin grind grip grit groan groom groove gross ground group grove grow growth guard guess guest guide guild guilt guilty guitar gulf gull gulp gum gun gust gym
+habit habitat hail hair half hall halo halt hammer hammock hamster hand handle handy hang happen happy harbor hard harden hardy harm harmony harp harsh harvest hat hatch hate haul haunt have haven hawk hay hazard haze head heal health healthy heap hear heart hearth heat heaven heavy hedge heel height heir held helicopter hello helmet help helpful hemp hen herb herd here hero heroic hidden hide high highway hike hill hinge hint hip hire hiss history hit hive hobby hockey hold hole holiday hollow holly home honest honey honor hood hoof hook hoop hop hope horizon horn horse hose host hot hotel hound hour house hover how huge hull hum human humble humid humor hump hundred hung hunger hungry hunt hunter hurdle hurl hurricane hurry hurt husband hush hut hybrid hymn
+ice icicle icing icon idea ideal identical identify identity idle idol igloo ignore iguana image imagine imitate immense immune impact impair imply import impose impress improve impulse inch include income increase indeed index indicate indoor induce industry infant infect infer infinite inform inhale inherit initial inject injure ink inlaid inlet inner innocent input inquiry insect insert inside insight insist inspect inspire install instance instead instinct instruct insult intact integer intend intense intent interact interest interior internal into invade invalid invent invest invite iron island isolate issue item ivory
+jacket jade jaguar jail jam jar jasmine java jaw jazz jealous jelly jersey jet jewel jigsaw job jog join joint joke jolly jolt journal journey joy judge judo juggle juice juicy july jump junction june jungle junior juniper junk jury just justice justify
+karate kayak keel keen keep kelp kennel ketchup kettle key keyboard kick kid kidney kind kindle king kingdom kink kiss kit kitchen kite kitten kiwi knee kneel knife knight knit knob knock knot know knowledge knuckle koala
+label labor lace lack ladder ladle lady lagoon lake lamb lamp lance land landscape lane language lantern lap laptop large laser lash last latch late later latin laugh launch laundry lava lawn lawyer lay layer lazy lead leader leaf league leak lean leap learn lease leash least leather leave lecture ledge left leg legacy legal legend lemon lend length lens leopard less lesson let letter lettuce level lever liberty library license lid life lift light likely lilac limb lime limit limp line linen liner link lion lip liquid list listen literal litter little live liver lizard load loaf loan lobby lobster local locate lock locker locus lodge loft lofty logic logo lone long look loop loose lord lose loss lost lot lotus loud lounge love lover low lower loyal luck lucky luggage lumber lunar lunch lung lure lurk lush luxury
+macaroni machine mad madam made magazine magic magnet magnetic maid mail main maintain major make maker male mall mallet malt mammal manage mango mania manner mansion manual many map maple marble march margin marine mark market maroon marry marsh marshal mask mason mass massive mast master match mate material math matrix matter mature maximum may maybe mayor maze meadow meal mean meantime meanwhile measure meat mechanic medal media medical medium meet melody melon melt member memo memory men mend mental mention menu merchant mercy merge merit merry mesh message metal meteor meter method metric mice micro middle midnight might mighty mild mile milk mill million mimic mind mine mineral mingle mini minimum minor mint minus minute miracle mirror misery miss missile mission mist mistake miter mix mixer mobile mock mode model modern modest modify moist moisture mold mole moment monarch money monitor monkey month monument mood moon moose moral more morning mortal mortar mosaic moss most motel moth mother motion motive motor mount mountain mouse mouth move movie much mud muffin mug mule multiply mummy muscle museum mushroom music musk must mustang mute mutual mystery mystic
+myth nail naive name napkin narrow nation native natural nature naval navy near neat nebula neck nectar need needle negative neglect neighbor neither neon nephew nerve nest net network neutral never new news next nice nickel niece night nimble nine noble nod noise noisy nomad none noodle noon normal north nose notable note nothing notice notify notion noun novel november nowhere nucleus nudge number nurse nut nylon
+oak oar oasis oat oath obey object oblige obscure observe obtain obvious occasion ocean octagon october odd odor offend offer office officer often oil okay old olive omega omit once onion online only onset onto opal open opera operate opinion oppose optic option orange orbit orchard orchid order ordinary organ organic origin ornament orphan ostrich other otter ought ounce our out outcome outer outfit outing outline output outside oval oven over overall overcome overflow overhead overlap overlook override oversee owe owl own owner oxygen oyster
+pace pack package packet pad paddle page paid pail pain paint pair palace pale palm pan pancake panda panel panic panther pants paper parachute parade paradise paradox parcel pardon parent park parka parrot part partial particle partner party pass passage passion passive past pasta paste pastry patch path patience patient patio patrol pattern pause pave paw pay peace peach peacock peak peanut pear pearl pebble pecan pedal peel peer pelican pen penalty pencil penguin penny people pepper percent perch perfect perform perfume perhaps period perish permit person pest pet petal phantom phase phone photo phrase piano pick picnic picture pie piece pier pigeon pike pile pill pillar pillow pilot pin pinch pine pink pint pioneer pipe pirate pistol pit pitch pivot pizza place plaid plain plan planet plank plant plastic plate platform play player plaza plead pleasant please pledge plenty pliers plot plow pluck plug plum plume plump plunge plus plush pocket pod poem poet point poison poke polar pole police policy polish polite pollen polo pond pony pool poor pop popcorn poplar porch pork port portal portion portrait pose positive possess possible post poster potato pouch pound pour powder power praise prank prawn pray prayer preach precise predict prefer prefix prepare present preserve press pressure pretend pretty prevail prevent preview prey price pride priest primary prime prince princess print prior prism prison privacy private prize probe problem proceed process produce product profit program progress project promise promote prompt prong proof prop proper property prophet propose protect proud prove provide province prune pub public publish puddle puff pull pulley pulp pulse pump pumpkin punch pupil puppet puppy purchase pure purple purpose purse pursue push put puzzle pyramid python
+quack quad quail quake quality quantity quantum quarrel quarry quart quarter quartz queen quench query quest question quick quiet quill quilt quince quit quite quiver quiz quota quote
+rabbit race raccoon rack racket radar radial radiant radio radish radius raft rag rage raid rail rain rainbow raise raisin rake rally ram ramp ranch random range rank rapid rare raspberry rat rate ratio rattle raven raw ray razor reach react read ready real reality realize realm reap reason rebel recall receipt receive recent recipe record recover recycle red reduce reed reef reel refer reflect reform refuge refund refuse regard region register regret regular reject relate relax relay release relic relief relieve rely remain remark remedy remember remind remote remove render renew rent repair repeat repel replace replay reply report require rescue research resemble reserve reset reside resident resign resist resolve resort resource respect respond rest restore result retail retain retire retreat return reveal revenge revenue reverse review revise revive reward rhythm rib ribbon rice rich riddle ride ridge rifle right rigid rim ring rinse riot rip ripe ripple rise risk ritual river road roam roar roast robe robin robot rock rocket rod rodeo role roll roller romance roof room rooster root rope rose rotary rotate rotten rough round route routine row royal rub rubber ruby rudder rude rug rugby ruin rule ruler rumble rumor run runway rural rush rust rustic rusty
+sacred saddle safe safety saffron sage sail sailor saint salad salary sale salmon salon salt salute same sample sand sandal sandwich sandy sane sap sapphire sardine sat satin satisfy sauce saucer sauna save savior savor savvy saw scale scalp scam scan scar scarce scare scarf scarlet scatter scene scent schedule scheme scholar school science scissors scoop scooter scope score scorn scorpion scout scrap scrape scratch scream screen screw script scroll scrub scuba sculpture sea seal seam search season seat second secret section sector secure seed seek seem segment seize select self sell seller send senior sense sensor sentence separate sequel sequence serene series serious serve server service session set settle seven several severe sew shade shadow shaft shake shall shallow sham shame shape share shark sharp shave shawl shear shed sheep sheer sheet shelf shell shelter shepherd sheriff shield shift shine shiny ship shirt shiver shock shoe shoot shop shore short shorts shot should shoulder shout shove shovel show shower shred shriek shrill shrimp shrink shrub shrug shuffle shut shutter shuttle shy sick side siege sieve sigh sight sign signal silent silk sill silly silver similar simple since sincerely sing singer single sink sip siren sister sit site sixth sixty size skate skeleton sketch ski skill skillet skin skip skirt skull sky slab slack slam slant slap slash slate slave sled sleep sleet sleeve sleigh slender slice slick slide slight slim slime sling slip slit slope slot slow slug slump slush sly smack small smart smash smear smell smile smirk smoke smooth snack snail snake snap snare snarl sneak sneaker sneeze sniff snip snore snow snug soak soap soar soccer social sock soda sofa soft soil solar sold soldier solid solo solution solve some someone something sonar song sonic soon soothe sore sorrow sorry sort soul sound soup sour source south space spade span spare spark sparrow spawn speak speaker spear special species specific speech speed spell spend sphere spice spider spike spill spin spine spiral spirit splash split spoil spoke sponge sponsor spoon sport spot spout spray spread spring sprint sprout spruce spur spy square squash squat squeak squeeze squid squirrel stab stable stack stadium staff stage stain stair stake stale stalk stall stamp stand standard staple star starch stare stark start starve state static station statue stay steady steak steal steam steel steep steer stem step stereo stern stew stick sticker sticky stiff still sting stink stir stock stomach stone stool stoop stop storage store storm story stove straight strain strand strange strap straw stray streak stream street strength stress stretch strict stride strike string strip stripe strive stroke stroll strong struck structure struggle stub stuck student studio study stuff stumble stump stun stunt style subject submit subway succeed success such suck sudden suffer sugar suggest suit suite sulfur sulk sum summer summit sun sundae sunflower sunny sunrise sunset super superb superior supply support suppose supreme sure surface surge surgeon surplus surprise surround survey survive suspect swallow swamp swan swap swarm sway swear sweat sweater sweep sweet swell swept swift swim swing swipe swirl switch sword swore symbol symptom syrup system
+table tablet tackle taco tactic tag tail tailor take tale talent talk tall tame tan tank tap tape tar target tariff task taste tasty tattoo tavern tax taxi tea teach teacher team tear tease tech teen teeth tell temper temple tempo tempt ten tender tennis tense tent term terminal terrain test text texture thank thaw theater theme then theory there thermal these thick thief thigh thin thing think third thirst thirty this thorn those though thought thousand thrash thread threat three threshold threw thrift thrill thrive throat throne through throw thumb thunder thus ticket tickle tide tidy tie tiger tight tile tilt timber time timid tin tiny tip tire tired tissue title toast today toe toffee together toil token told toll tomato tomorrow tone tongue tonic tonight too tool tooth top topic topaz torch torment tornado torrent tortoise toss total touch tough tour tourist toward towel tower town toxic toy trace track tract trade tradition traffic trail train trait tram tramp trance trap trash travel tray treasure treat treaty tree trek tremble trench trend trial triangle tribe trick trim trio trip tripod triumph trivial troll troop trophy tropical trot trouble trout truck true truly trumpet trunk trust truth try tub tube tuck tuesday tug tulip tumble tuna tune tunnel turban turbine turkey turn turtle tusk tutor tweak twelve twenty twice twig twilight twin twist type typical tyrant
+ugly umbrella umpire unable uncle under undergo understand undertake undo unfair unfold unhappy uniform union unique unit unite unity universe unknown unlock until unusual update upgrade uphold upon upper upright uproar upset urban urge urgent usage use useful usher usual utility utilize utter
+vacant vacation vaccine vacuum vague vain vale valid valley valor value valve van vanish vanity vapor variety various vary vase vast vault veal vector vegan veggie vehicle veil vein velvet vendor venture verb verdict verify verse version vertical very vessel vest veteran via vibrant video view vigor villa village vine vinegar vinyl violet violin viper viral virtual virtue virus visible visit visual vital vivid vocal voice void volcano volume vote vow vowel voyage
+wade wafer waffle wag wage wagon waist wait wake walk wall wallet walnut walrus waltz wand wander want war ward warm warmth warn warp warrior wash wasp waste watch water wave wax way weak wealth weapon wear weary weather weave web wedding wedge week weekend weekly weigh weight weird welcome weld well west wet whale wheat wheel when where which while whim whine whip whirl whisk whisper whistle white whole whom why wide width wife wild will willow win wind window wine wing wink winner winter wipe wire wisdom wise wish wit witch with within without witness wizard wolf woman wonder wood wooden wool word work worker world worm worry worse worship worst worth worthy would wound wrap wrath wreath wreck wren wrench wrestle wrist write writer wrong
+yacht yam yank yard yarn yawn year yeast yell yellow yes yet yield yogurt yoke young your youth zebra zero zest zigzag zinc zipper zone zoom
+`.toUpperCase().split(/\s+/).filter(w => w.length >= 2);
+
+  const LOCAL_WORD_SET = new Set(LOCAL_WORDS);
+  const LOCAL_SUB_COUNTS = new Map();
+  LOCAL_WORD_SET.forEach(w => {
+    const seen = new Set();
+    for (const len of [2, 3]) {
+      for (let i = 0; i <= w.length - len; i++) {
+        const sub = w.slice(i, i + len);
+        if (!seen.has(sub)) {
+          seen.add(sub);
+          LOCAL_SUB_COUNTS.set(sub, (LOCAL_SUB_COUNTS.get(sub) || 0) + 1);
+        }
+      }
+    }
+  });
+  const LOCAL_PROMPTS = { easy: [], normal: [], hard: [] };
+  for (const [sub, c] of LOCAL_SUB_COUNTS.entries()) {
+    if (sub.length === 2 && c >= 14) LOCAL_PROMPTS.easy.push(sub);
+    if ((sub.length === 2 && c >= 6) || (sub.length === 3 && c >= 6)) LOCAL_PROMPTS.normal.push(sub);
+    if (sub.length === 3 && c >= 2 && c <= 10) LOCAL_PROMPTS.hard.push(sub);
+  }
+
+  // Audio SFX
+  const SFX = (() => {
+    let ctx = null;
+    let muted = false;
+    function ensure() {
+      if (muted) return null;
+      if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function tone(freq, dur = 0.08, type = 'sine', vol = 0.06, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      try {
+        const t = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (_) {}
+    }
+    return {
+      isMuted: () => muted,
+      toggle() { muted = !muted; return muted; },
+      tick(urgent = false) { tone(urgent ? 940 : 620, 0.035, 'triangle', urgent ? 0.05 : 0.025); },
+      solve() { tone(523, 0.09, 'triangle', 0.06); tone(784, 0.14, 'triangle', 0.06, 0.055); },
+      bonus() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, i * 0.055)); },
+      invalid() { tone(165, 0.16, 'sawtooth', 0.055); },
+      boom() { tone(120, 0.34, 'sawtooth', 0.1); tone(65, 0.42, 'square', 0.06, 0.04); },
+      win() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.07, i * 0.08)); }
+    };
+  })();
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  }
+
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  async function copyText(text, msg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(msg);
+        return;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(msg); } catch (_) { showToast('Could not copy'); }
+    ta.remove();
+  }
+
+  function safeStorageGet(store, key, fallback = '') {
+    try { return store.getItem(key) || fallback; } catch (_) { return fallback; }
+  }
+  function safeStorageSet(store, key, val) {
+    try { store.setItem(key, val); } catch (_) {}
+  }
+  function safeStorageRemove(store, key) {
+    try { store.removeItem(key); } catch (_) {}
+  }
+
+  function getOrCreateSessionId() {
+    let sid = safeStorageGet(sessionStorage, 'wb_session_id', '');
+    if (!sid) {
+      sid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+        : `wb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      safeStorageSet(sessionStorage, 'wb_session_id', sid);
+    }
+    return sid;
+  }
+
+  function normalizeWsUrl(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    let candidate = trimmed;
+    if (/^http:\/\//i.test(candidate)) candidate = candidate.replace(/^http:\/\//i, 'ws://');
+    else if (/^https:\/\//i.test(candidate)) candidate = candidate.replace(/^https:\/\//i, 'wss://');
+    else if (!/^wss?:\/\//i.test(candidate)) return null;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') return null;
+      return parsed.toString().replace(/\/+$/, '');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isUnhostablePreviewOrigin() {
+    const badProto = location.protocol === 'file:' || location.protocol === 'about:' || location.protocol === 'data:';
+    if (badProto || location.origin === 'null' || !location.host) return true;
+    const host = location.hostname.toLowerCase();
+    return host.endsWith('googleusercontent.com') || host.endsWith('scf.usercontent.goog');
+  }
+
+  function extractRoomCode(raw) {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    // Handle pasted full invite URLs containing ?room=CODE
+    if (str.includes('room=') || /^https?:\/\//i.test(str)) {
+      try {
+        const u = new URL(str, location.origin);
+        const q = u.searchParams.get('room');
+        if (q) return q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      } catch (_) {
+        const m = str.match(/[?&]room=([a-zA-Z0-9]+)/i);
+        if (m) return m[1].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      }
+    }
+    return str.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  }
+
+  // App State
+  const state = {
+    mode: 'home', // 'home' | 'online' | 'solo'
+    ws: null,
+    wsReady: false,
+    myId: null,
+    sessionId: getOrCreateSessionId(),
+    name: safeStorageGet(localStorage, 'wb_name', ''),
+    avatar: safeStorageGet(localStorage, 'wb_avatar', '💣'),
+    customServerUrl: safeStorageGet(localStorage, 'wb_server_url', ''),
+    room: null,
+    chat: [],
+    clockOffset: 0,
+    lastEventId: null,
+    lastTurnKey: '',
+    lastTickSec: -1,
+    typingLastSent: 0,
+    reconnectTimer: null,
+    reconnectAttempt: 0,
+    reconnecting: false,
+    lastRoomCode: '',
+    expectingOnlineRoom: false,
+    autoJoinAttempted: false,
+    pendingAction: null,
+    pendingTimer: null,
+    actionLocked: false,
+    soloTimers: [],
+    soloDictAbort: null
+  };
+
+  // DOM refs
+  const $ = (id) => document.getElementById(id);
+
+  function getWsUrl() {
+    if (state.customServerUrl) {
+      const norm = normalizeWsUrl(state.customServerUrl);
+      if (norm) return norm;
+    }
+    if (isUnhostablePreviewOrigin()) return null;
+    return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`;
+  }
+
+  function setConnBadge(kind, label) {
+    const dot = $('conn-dot');
+    dot.className = 'dot' + (kind === 'ok' ? ' ok' : kind === 'off' ? ' off' : kind === 'local' ? ' local' : '');
+    $('conn-label').textContent = label;
+    updateServerPopoverStatus(label);
+  }
+
+  function updateServerPopoverStatus(label) {
+    const el = $('server-pop-status');
+    if (!el) return;
+    const url = getWsUrl();
+    const targetText = url ? escapeHtml(url) : 'None (Local / Solo origin)';
+    el.innerHTML = `Status: <strong>${escapeHtml(label || $('conn-label').textContent)}</strong><br/>Endpoint: <strong>${targetText}</strong>`;
+  }
+
+  function openServerPopover(hintText = '') {
+    $('input-server-url').value = state.customServerUrl || '';
+    const errEl = $('server-pop-error');
+    if (hintText) {
+      errEl.textContent = hintText;
+      errEl.classList.remove('hidden');
+    } else {
+      errEl.classList.add('hidden');
+    }
+    updateServerPopoverStatus();
+    $('server-popover').classList.remove('hidden');
+    setTimeout(() => $('input-server-url').focus(), 20);
+  }
+
+  function closeServerPopover() {
+    $('server-popover').classList.add('hidden');
+  }
+
+  function showView(view) {
+    $('view-home').classList.toggle('hidden', view !== 'home');
+    $('view-lobby').classList.toggle('hidden', view !== 'lobby');
+    $('view-arena').classList.toggle('hidden', view !== 'arena');
+    $('btn-leave').classList.toggle('hidden', view === 'home');
+  }
+
+  function showHomeError(msg) {
+    const el = $('home-error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function clearHomeError() { $('home-error').classList.add('hidden'); }
+
+  function setActionLocked(locked) {
+    state.actionLocked = locked;
+    $('btn-create').disabled = locked;
+    $('btn-join').disabled = locked;
+  }
+
+  function clearPendingAction() {
+    state.pendingAction = null;
+    if (state.pendingTimer) { clearTimeout(state.pendingTimer); state.pendingTimer = null; }
+    setActionLocked(false);
+  }
+
+  function updateReconnectBanner() {
+    const show = state.mode === 'online' && state.reconnecting && Boolean(state.lastRoomCode);
+    $('reconnect-banner').classList.toggle('hidden', !show);
+    if (show) {
+      $('reconnect-text').textContent = `Connection lost — reconnecting to room ${state.lastRoomCode}…`;
+    }
+  }
+
+  function resetMatchUiState() {
+    state.lastEventId = null;
+    state.lastTurnKey = '';
+    state.lastTickSec = -1;
+    const banner = $('event-banner');
+    banner.className = 'event-banner';
+    banner.textContent = 'Match ready!';
+    $('wb-feedback').textContent = '';
+    $('wb-input').value = '';
+    $('recent-words').innerHTML = '';
+    $('finish-modal').classList.add('hidden');
+    $('bomb-core').classList.remove('danger', 'checking');
+  }
+
+  function exitToHome(errorMessage = '') {
+    clearSoloTimers();
+    clearPendingAction();
+    state.mode = 'home';
+    state.room = null;
+    state.chat = [];
+    state.lastRoomCode = '';
+    state.reconnecting = false;
+    state.expectingOnlineRoom = false;
+    resetMatchUiState();
+    updateReconnectBanner();
+    syncRoomUrl('');
+    render();
+    if (errorMessage) showHomeError(errorMessage);
+  }
+
+  function syncRoomUrl(code) {
+    try {
+      const u = new URL(location.href);
+      if (code && code !== 'LOCAL') u.searchParams.set('room', code);
+      else u.searchParams.delete('room');
+      history.replaceState({}, '', u.toString());
+    } catch (_) {}
+  }
+
+  // =====================================================================
+  // WEBSOCKET CONNECTION (Matches server.js wb_* protocol)
+  // =====================================================================
+  function disconnectWsManually() {
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = null;
+    const oldWs = state.ws;
+    state.ws = null;
+    state.wsReady = false;
+    if (oldWs) {
+      try { oldWs.close(); } catch (_) {}
+    }
+  }
+
+  function connectWs(forceNew = false) {
+    const url = getWsUrl();
+    if (!url) {
+      disconnectWsManually();
+      setConnBadge('local', 'Local / Solo');
+      return false;
+    }
+    if (!forceNew && state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
+      return true;
+    }
+    if (forceNew) disconnectWsManually();
+
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = null;
+    setConnBadge('', state.reconnecting ? 'Reconnecting…' : 'Connecting…');
+
+    let ws;
+    try { ws = new WebSocket(url); } catch (_) {
+      setConnBadge('off', 'Invalid URL');
+      return false;
+    }
+    state.ws = ws;
+
+    ws.onopen = () => {
+      if (state.ws !== ws) return;
+      state.wsReady = true;
+      state.reconnectAttempt = 0;
+      clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = null;
+      setConnBadge('ok', 'Live Server');
+
+      // 1) If user was in an online room when connection dropped, rejoin automatically
+      if (state.mode === 'online' && state.reconnecting && state.lastRoomCode) {
+        send({
+          type: 'wb_join',
+          code: state.lastRoomCode,
+          name: getProfileName(),
+          avatar: state.avatar,
+          sessionId: state.sessionId
+        });
+        return;
+      }
+
+      // 2) Flush queued Create/Join action
+      if (state.pendingAction) {
+        const action = state.pendingAction;
+        state.pendingAction = null;
+        if (state.pendingTimer) { clearTimeout(state.pendingTimer); state.pendingTimer = null; }
+        state.expectingOnlineRoom = true;
+        send(action);
+        return;
+      }
+
+      // 3) Auto-join from ?room=CODE invite URL once on initial load
+      if (!state.autoJoinAttempted && state.mode === 'home') {
+        state.autoJoinAttempted = true;
+        const invite = new URLSearchParams(location.search).get('room');
+        if (invite) {
+          const clean = extractRoomCode(invite);
+          if (clean.length >= 4 && clean.length <= 5) {
+            $('input-code').value = clean;
+            state.expectingOnlineRoom = true;
+            send({
+              type: 'wb_join',
+              code: clean,
+              name: getProfileName(),
+              avatar: state.avatar,
+              sessionId: state.sessionId
+            });
+          }
+        }
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      if (state.ws !== ws) return;
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      handleServerMsg(msg);
+    };
+
+    ws.onclose = () => {
+      if (state.ws !== ws) return;
+      state.ws = null;
+      state.wsReady = false;
+
+      if (state.mode === 'online' && state.lastRoomCode) {
+        state.reconnecting = true;
+        updateReconnectBanner();
+        render();
+      }
+
+      const delay = RECONNECT_DELAYS[Math.min(state.reconnectAttempt, RECONNECT_DELAYS.length - 1)];
+      state.reconnectAttempt += 1;
+      setConnBadge('off', `Reconnecting (${Math.round(delay / 1000)}s)…`);
+      clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = setTimeout(() => connectWs(false), delay);
+    };
+
+    ws.onerror = () => {
+      if (state.ws !== ws) return;
+      state.wsReady = false;
+    };
+
+    return true;
+  }
+
+  function showContextError(msg) {
+    if (state.mode === 'home') showHomeError(msg);
+    else if (state.room?.status === 'playing') {
+      $('wb-feedback').textContent = msg;
+      showToast(msg);
+    } else {
+      showToast(msg);
+    }
+  }
+
+  function send(payload) {
+    if (state.mode === 'solo') return false;
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      try {
+        state.ws.send(JSON.stringify(payload));
+        return true;
+      } catch (_) {}
+    }
+    showContextError('Not connected to server — reconnecting…');
+    return false;
+  }
+
+  function queueRoomAction(payload) {
+    clearHomeError();
+    const url = getWsUrl();
+    if (!url) {
+      openServerPopover('No live server configured for this origin. Enter your server.js URL or play Solo Practice.');
+      return;
+    }
+
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      state.expectingOnlineRoom = true;
+      setActionLocked(true);
+      clearTimeout(state.pendingTimer);
+      state.pendingTimer = setTimeout(() => {
+        if (state.expectingOnlineRoom && state.mode !== 'online') {
+          state.expectingOnlineRoom = false;
+          setActionLocked(false);
+          showHomeError('Server did not respond in time. Please try again.');
+        }
+      }, 6000);
+      send(payload);
+      return;
+    }
+
+    // Queue while connecting or disconnected
+    state.pendingAction = payload;
+    setActionLocked(true);
+    clearTimeout(state.pendingTimer);
+    state.pendingTimer = setTimeout(() => {
+      if (state.pendingAction) {
+        clearPendingAction();
+        showHomeError('Could not connect to the multiplayer server (timed out after 6s). Check the server URL or play Solo Practice.');
+      }
+    }, 6000);
+    connectWs(false);
+  }
+
+  function getProfileName() {
+    const raw = ($('input-name').value || state.name || 'Player').trim().slice(0, 16) || 'Player';
+    state.name = raw;
+    safeStorageSet(localStorage, 'wb_name', raw);
+    return raw;
+  }
+
+  function handleServerMsg(msg) {
+    if (msg.type === 'welcome') {
+      state.myId = msg.id;
+      if (state.room) render();
+      return;
+    }
+
+    if (msg.type === 'wb_error') {
+      clearPendingAction();
+      state.expectingOnlineRoom = false;
+      const errText = msg.message || 'Could not complete room action.';
+      const roomGone = /not found|no longer exists|closed/i.test(errText);
+      if (state.mode === 'online' && (state.reconnecting || roomGone)) {
+        exitToHome(`Room ${state.lastRoomCode || ''} closed while you were disconnected. ${errText}`);
+        return;
+      }
+      if (state.mode === 'home') showHomeError(errText);
+      else showToast(errText);
+      return;
+    }
+
+    if (msg.type === 'wb_state' && msg.room) {
+      // Ignore stray room state if user already left or switched to solo
+      if (state.mode !== 'online' && !state.expectingOnlineRoom) {
+        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+          try { state.ws.send(JSON.stringify({ type: 'wb_leave' })); } catch (_) {}
+        }
+        return;
+      }
+
+      clearPendingAction();
+      clearHomeError();
+      state.expectingOnlineRoom = false;
+      state.mode = 'online';
+      state.reconnecting = false;
+      state.lastRoomCode = msg.room.code || '';
+      updateReconnectBanner();
+
+      if (typeof msg.room.serverNow === 'number') {
+        state.clockOffset = msg.room.serverNow - Date.now();
+      }
+      const prevStatus = state.room?.status;
+      state.room = msg.room;
+      syncRoomUrl(msg.room.code);
+      if (prevStatus !== msg.room.status) {
+        state.lastTickSec = -1;
+        if (msg.room.status === 'lobby') {
+          resetMatchUiState();
+        }
+      }
+      processRoomEvent(msg.room.lastEvent);
+      render();
+      return;
+    }
+
+    if (msg.type === 'wb_typing' && state.room && state.mode === 'online') {
+      if (msg.uid !== state.room.activePlayerId) return;
+      const p = state.room.players?.[msg.uid];
+      if (p) {
+        p.lastInput = msg.text || '';
+        updateLivePreview();
+      }
+      return;
+    }
+
+    if (msg.type === 'wb_feedback') {
+      if (!msg.ok) {
+        SFX.invalid();
+        $('wb-feedback').textContent = msg.reason || 'Invalid word!';
+        const stage = $('bomb-stage');
+        stage.classList.remove('shake');
+        void stage.offsetWidth;
+        stage.classList.add('shake');
+        $('wb-input').value = '';
+        updateLivePreview();
+        if (state.room?.status === 'playing' && state.room?.activePlayerId === state.myId) {
+          $('wb-input').focus();
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'wb_chat' && msg.msg) {
+      if (state.mode !== 'online') return;
+      state.chat.push(msg.msg);
+      if (state.chat.length > 60) state.chat.shift();
+      renderChat();
+    }
+  }
+
+  function processRoomEvent(ev) {
+    if (!ev || ev.id === state.lastEventId) return;
+    state.lastEventId = ev.id;
+    const banner = $('event-banner');
+    banner.className = 'event-banner';
+
+    if (ev.type === 'solved') {
+      SFX.solve();
+      banner.classList.add('solved');
+      banner.textContent = `${ev.avatar || '✅'} ${ev.name} solved "${ev.word}"!`;
+      $('wb-feedback').textContent = '';
+    } else if (ev.type === 'bonus') {
+      SFX.bonus();
+      banner.classList.add('bonus');
+      banner.textContent = `❤️ ${ev.avatar || ''} ${ev.name} solved "${ev.word}" & earned +1 HEART!`;
+      $('wb-feedback').textContent = '';
+    } else if (ev.type === 'exploded') {
+      SFX.boom();
+      banner.classList.add('exploded');
+      banner.textContent = ev.eliminated
+        ? `💀 ${ev.avatar || ''} ${ev.name} exploded and was eliminated!`
+        : `💥 BOOM! ${ev.avatar || ''} ${ev.name} lost a heart!`;
+      const stage = $('bomb-stage');
+      stage.classList.remove('shake');
+      void stage.offsetWidth;
+      stage.classList.add('shake');
+    } else if (ev.type === 'winner') {
+      SFX.win();
+      banner.classList.add('solved');
+      banner.textContent = `🏆 ${ev.name} wins!`;
+    } else if (ev.type === 'started') {
+      banner.textContent = '💣 Match started! Type fast!';
+      $('wb-feedback').textContent = '';
+    }
+  }
+
+  // =====================================================================
+  // LOCAL SOLO PRACTICE ENGINE (Zero-server fallback vs Bots)
+  // =====================================================================
+  function clearSoloTimers() {
+    state.soloTimers.forEach(id => { clearTimeout(id); clearInterval(id); });
+    state.soloTimers = [];
+    if (state.soloDictAbort) {
+      try { state.soloDictAbort.abort(); } catch (_) {}
+      state.soloDictAbort = null;
+    }
+  }
+
+  function startSoloMode() {
+    clearHomeError();
+    clearPendingAction();
+    clearSoloTimers();
+    if (state.mode === 'online' && state.ws && state.ws.readyState === WebSocket.OPEN) {
+      try { state.ws.send(JSON.stringify({ type: 'wb_leave' })); } catch (_) {}
+    }
+    state.mode = 'solo';
+    state.myId = 'solo_you';
+    state.lastRoomCode = '';
+    state.reconnecting = false;
+    state.expectingOnlineRoom = false;
+    state.clockOffset = 0;
+    syncRoomUrl('');
+    resetMatchUiState();
+    updateReconnectBanner();
+
+    state.chat = [{ sender: 'System', text: 'Practice mode active! Add bots or start right away.', kind: 'system' }];
+    const name = getProfileName();
+    state.room = {
+      code: 'LOCAL',
+      hostId: state.myId,
+      status: 'lobby',
+      settings: { lives: 3, turnDuration: 10, difficulty: 'normal', dictMode: 'hybrid', bonusLetters: true },
+      playerOrder: [state.myId, 'bot_1', 'bot_2'],
+      players: {
+        [state.myId]: { uid: state.myId, name, avatar: state.avatar, isBot: false, lives: 3, maxLives: 3, alive: true, spectator: false, wordsSolved: 0, wins: 0, streak: 0, bonusLetters: [], lastWord: '', lastInput: '' },
+        bot_1: { uid: 'bot_1', name: 'FuseBot', avatar: '🤖', isBot: true, lives: 3, maxLives: 3, alive: true, spectator: false, wordsSolved: 0, wins: 0, streak: 0, bonusLetters: [], lastWord: '', lastInput: '' },
+        bot_2: { uid: 'bot_2', name: 'Sparky', avatar: '⚡', isBot: true, lives: 3, maxLives: 3, alive: true, spectator: false, wordsSolved: 0, wins: 0, streak: 0, bonusLetters: [], lastWord: '', lastInput: '' }
+      },
+      activePlayerId: null,
+      prompt: '',
+      turnStartTime: 0,
+      turnDeadline: 0,
+      turnDuration: 10,
+      roundNumber: 0,
+      turnCount: 0,
+      usedSet: new Set(),
+      usedCount: 0,
+      recentWords: [],
+      winnerId: null,
+      validating: false,
+      pausedRemainingMs: null,
+      lastEvent: null
+    };
+    render();
+    renderChat();
+  }
+
+  function soloPickPrompt(diff, avoid) {
+    const pool = LOCAL_PROMPTS[diff]?.length ? LOCAL_PROMPTS[diff] : LOCAL_PROMPTS.easy;
+    for (let i = 0; i < 12; i++) {
+      const p = pool[Math.floor(Math.random() * pool.length)];
+      if (p !== avoid) return p;
+    }
+    return pool[0] || 'TH';
+  }
+
+  function soloReturnToLobby() {
+    clearSoloTimers();
+    const r = state.room;
+    if (!r) return;
+    r.status = 'lobby';
+    r.activePlayerId = null;
+    r.prompt = '';
+    r.winnerId = null;
+    r.validating = false;
+    r.pausedRemainingMs = null;
+    r.turnStartTime = 0;
+    r.turnDeadline = 0;
+    for (const p of Object.values(r.players)) {
+      p.lives = r.settings.lives;
+      p.maxLives = r.settings.lives;
+      p.alive = true;
+      p.spectator = false;
+      p.wordsSolved = 0;
+      p.streak = 0;
+      p.bonusLetters = [];
+      p.lastWord = '';
+      p.lastInput = '';
+    }
+    resetMatchUiState();
+    render();
+  }
+
+  function soloStartMatch() {
+    clearSoloTimers();
+    const r = state.room;
+    if (r.playerOrder.length < 2) { showToast('Add at least 1 bot!'); return; }
+    resetMatchUiState();
+    r.usedSet = new Set();
+    r.usedCount = 0;
+    r.recentWords = [];
+    r.status = 'playing';
+    r.winnerId = null;
+    r.turnCount = 0;
+    r.roundNumber = 1;
+    r.prompt = '';
+    r.validating = false;
+    r.pausedRemainingMs = null;
+    for (const p of Object.values(r.players)) {
+      p.lives = r.settings.lives;
+      p.maxLives = r.settings.lives;
+      p.alive = true;
+      p.spectator = false;
+      p.wordsSolved = 0;
+      p.streak = 0;
+      p.bonusLetters = [];
+      p.lastWord = '';
+      p.lastInput = '';
+    }
+    processRoomEvent({ id: String(Math.random()), type: 'started' });
+    soloNextTurn(null, true);
+  }
+
+  function soloScheduleExplosion(victimId, expectedTurnCount, delayMs) {
+    const r = state.room;
+    const tId = setTimeout(() => {
+      if (state.mode !== 'solo' || r.status !== 'playing' || r.turnCount !== expectedTurnCount || r.validating) return;
+      const v = r.players[victimId];
+      if (!v) { soloNextTurn(victimId, true); return; }
+      v.lives = Math.max(0, v.lives - 1);
+      v.streak = 0;
+      v.lastInput = '';
+      if (v.lives === 0) v.alive = false;
+      processRoomEvent({ id: String(Math.random()), type: 'exploded', name: v.name, avatar: v.avatar, eliminated: v.lives === 0 });
+      render();
+      const nt = setTimeout(() => {
+        if (state.mode === 'solo' && r.status === 'playing' && r.turnCount === expectedTurnCount) {
+          soloNextTurn(victimId, true);
+        }
+      }, 1100);
+      state.soloTimers.push(nt);
+    }, delayMs);
+    state.soloTimers.push(tId);
+  }
+
+  function soloNextTurn(fromId, newPrompt) {
+    clearSoloTimers();
+    const r = state.room;
+    const alive = r.playerOrder.filter(uid => r.players[uid]?.alive);
+    if (alive.length <= 1) {
+      r.status = 'finished';
+      r.activePlayerId = null;
+      r.validating = false;
+      r.pausedRemainingMs = null;
+      r.winnerId = alive[0] || null;
+      if (r.winnerId && r.players[r.winnerId]) {
+        r.players[r.winnerId].wins += 1;
+        processRoomEvent({ id: String(Math.random()), type: 'winner', name: r.players[r.winnerId].name });
+      }
+      render();
+      return;
+    }
+
+    const startIdx = fromId ? Math.max(0, r.playerOrder.indexOf(fromId)) : -1;
+    let nextId = alive[0];
+    if (fromId) {
+      for (let s = 1; s <= r.playerOrder.length; s++) {
+        const uid = r.playerOrder[(startIdx + s) % r.playerOrder.length];
+        if (r.players[uid]?.alive) { nextId = uid; break; }
+      }
+    } else {
+      nextId = alive[Math.floor(Math.random() * alive.length)];
+    }
+
+    r.turnCount += 1;
+    r.roundNumber = Math.max(1, Math.ceil(r.turnCount / alive.length));
+    r.activePlayerId = nextId;
+    r.validating = false;
+    r.pausedRemainingMs = null;
+    if (newPrompt || !r.prompt) r.prompt = soloPickPrompt(r.settings.difficulty, r.prompt);
+    r.players[nextId].lastInput = '';
+
+    const shrink = Math.min(4, Math.floor(r.turnCount / 8));
+    r.turnDuration = Math.max(5, r.settings.turnDuration - shrink);
+    r.turnStartTime = Date.now();
+    r.turnDeadline = r.turnStartTime + r.turnDuration * 1000;
+    state.lastTickSec = -1;
+    render();
+
+    const tc = r.turnCount;
+    soloScheduleExplosion(nextId, tc, r.turnDuration * 1000);
+
+    const ap = r.players[nextId];
+    if (ap?.isBot) {
+      const matches = LOCAL_WORDS.filter(w => w.includes(r.prompt) && !r.usedSet.has(w) && w.length <= 15);
+      if (matches.length && Math.random() < (r.settings.difficulty === 'hard' ? 0.68 : 0.85)) {
+        const chosen = matches[Math.floor(Math.random() * matches.length)];
+        let i = 0;
+        const bt = setTimeout(() => {
+          if (state.mode !== 'solo' || r.status !== 'playing' || r.turnCount !== tc || r.activePlayerId !== nextId) return;
+          const iv = setInterval(() => {
+            if (state.mode !== 'solo' || r.status !== 'playing' || r.turnCount !== tc || r.activePlayerId !== nextId) {
+              clearInterval(iv);
+              return;
+            }
+            if (i < chosen.length) {
+              ap.lastInput = chosen.slice(0, ++i);
+              updateLivePreview();
+            } else {
+              clearInterval(iv);
+              soloAcceptWord(nextId, chosen);
+            }
+          }, 125);
+          state.soloTimers.push(iv);
+        }, 900 + Math.random() * 1100);
+        state.soloTimers.push(bt);
+      }
+    }
+  }
+
+  function soloAcceptWord(uid, wordUpper) {
+    clearSoloTimers();
+    const r = state.room;
+    const p = r.players[uid];
+    if (!p) return;
+    r.validating = false;
+    r.pausedRemainingMs = null;
+    r.usedSet.add(wordUpper);
+    r.usedCount = r.usedSet.size;
+    r.recentWords.push({ word: wordUpper, by: p.name, prompt: r.prompt });
+    if (r.recentWords.length > 40) r.recentWords.shift();
+
+    p.wordsSolved += 1;
+    p.streak += 1;
+    p.lastWord = wordUpper;
+    p.lastInput = '';
+
+    let gotHeart = false;
+    if (r.settings.bonusLetters) {
+      const set = new Set(p.bonusLetters);
+      for (const ch of wordUpper) if (BONUS_ALPHABET.includes(ch)) set.add(ch);
+      if (set.size >= BONUS_ALPHABET.length) {
+        p.bonusLetters = [];
+        if (p.lives < r.settings.lives + 1) { p.lives += 1; gotHeart = true; }
+      } else p.bonusLetters = Array.from(set);
+    }
+    processRoomEvent({ id: String(Math.random()), type: gotHeart ? 'bonus' : 'solved', name: p.name, avatar: p.avatar, word: wordUpper });
+    soloNextTurn(uid, true);
+  }
+
+  async function soloSubmit(rawWord) {
+    const r = state.room;
+    if (!r || r.status !== 'playing' || r.activePlayerId !== state.myId || r.validating) return;
+    const word = rawWord.trim().toUpperCase();
+    const reject = (reason) => {
+      SFX.invalid();
+      $('wb-feedback').textContent = reason;
+      const stage = $('bomb-stage');
+      stage.classList.remove('shake');
+      void stage.offsetWidth;
+      stage.classList.add('shake');
+      $('wb-input').value = '';
+      if (r.players[state.myId]) r.players[state.myId].lastInput = '';
+      updateLivePreview();
+      if (r.status === 'playing' && r.activePlayerId === state.myId) $('wb-input').focus();
+    };
+
+    if (!/^[A-Z]{2,32}$/.test(word)) return reject('Letters only (min 2 characters).');
+    if (!word.includes(r.prompt)) return reject(`Word must contain "${r.prompt}".`);
+    if (r.usedSet.has(word)) return reject(`"${word}" was already used!`);
+
+    if (LOCAL_WORD_SET.has(word) || (r.settings.dictMode === 'relaxed' && word.length >= 3 && /[AEIOUY]/.test(word))) {
+      soloAcceptWord(state.myId, word);
+      return;
+    }
+
+    // Pause fuse timer during live online dictionary check with 2.2s abort timeout
+    const expectedTurnCount = r.turnCount;
+    const remainingBefore = Math.max(800, r.turnDeadline - Date.now());
+    clearSoloTimers();
+    r.validating = true;
+    r.pausedRemainingMs = remainingBefore;
+    render();
+
+    const controller = new AbortController();
+    state.soloDictAbort = controller;
+    const abortTimer = setTimeout(() => controller.abort(), 2200);
+
+    let isValid = null;
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`, {
+        signal: controller.signal
+      });
+      if (res.ok) isValid = true;
+      else if (res.status === 404) isValid = false;
+    } catch (_) {
+      isValid = null;
+    } finally {
+      clearTimeout(abortTimer);
+      if (state.soloDictAbort === controller) state.soloDictAbort = null;
+    }
+
+    if (state.mode !== 'solo' || !state.room || state.room.status !== 'playing' || state.room.turnCount !== expectedTurnCount || state.room.activePlayerId !== state.myId) {
+      return;
+    }
+
+    r.validating = false;
+    r.pausedRemainingMs = null;
+
+    if (isValid === true || (isValid === null && word.length >= 3 && /[AEIOUY]/.test(word))) {
+      if (isValid === true) LOCAL_WORD_SET.add(word);
+      soloAcceptWord(state.myId, word);
+      return;
+    }
+
+    // Rejected: restore remaining fuse timer cleanly
+    r.turnDeadline = Date.now() + remainingBefore;
+    soloScheduleExplosion(state.myId, expectedTurnCount, remainingBefore);
+    render();
+    reject(`"${word}" isn't in the dictionary!`);
+  }
+
+  // =====================================================================
+  // RENDERING
+  // =====================================================================
+  function render() {
+    if (!state.room) {
+      showView('home');
+      $('finish-modal').classList.add('hidden');
+      return;
+    }
+    const r = state.room;
+    const isHost = r.hostId === state.myId;
+    const controlsDisabled = state.mode === 'online' && state.reconnecting;
+
+    if (r.status === 'lobby') {
+      showView('lobby');
+      $('finish-modal').classList.add('hidden');
+      $('lobby-code').textContent = r.code;
+      $('lobby-count').textContent = r.playerOrder.length;
+
+      const isLocal = r.code === 'LOCAL' || state.mode === 'solo';
+      $('btn-copy-code').disabled = isLocal;
+      $('btn-copy-link').disabled = isLocal;
+      $('btn-copy-code').title = isLocal ? 'Unavailable in Solo Practice' : 'Copy room code';
+      $('btn-copy-link').title = isLocal ? 'Unavailable in Solo Practice' : 'Copy invite link';
+
+      $('btn-add-bot').classList.toggle('hidden', !isHost || r.playerOrder.length >= 12);
+      $('btn-add-bot').disabled = controlsDisabled;
+      $('btn-start').classList.toggle('hidden', !isHost);
+      $('btn-start').disabled = controlsDisabled || r.playerOrder.length < 2;
+      $('wait-host-note').classList.toggle('hidden', isHost);
+
+      $('set-lives').value = String(r.settings.lives);
+      $('set-duration').value = String(r.settings.turnDuration);
+      $('set-diff').value = r.settings.difficulty;
+      $('set-dict').value = r.settings.dictMode;
+      $('set-bonus').checked = Boolean(r.settings.bonusLetters);
+      ['set-lives','set-duration','set-diff','set-dict','set-bonus'].forEach(id => {
+        $(id).disabled = !isHost || controlsDisabled;
+      });
+
+      $('lobby-players').innerHTML = r.playerOrder.map(uid => {
+        const p = r.players[uid];
+        if (!p) return '';
+        const hostTag = uid === r.hostId ? ' • 👑 Host' : '';
+        const botTag = p.isBot ? ' • Bot' : '';
+        const youTag = uid === state.myId ? ' (You)' : '';
+        return `
+          <div class="player-row">
+            <div class="player-row-left">
+              <div class="p-avatar">${escapeHtml(p.avatar)}</div>
+              <div style="min-width:0;">
+                <div class="p-name">${escapeHtml(p.name)}${youTag}</div>
+                <div class="p-meta">Wins: ${p.wins || 0}${hostTag}${botTag}</div>
+              </div>
+            </div>
+            ${isHost && p.isBot ? `<button type="button" class="pill pill-danger" data-rm-bot="${escapeHtml(uid)}" style="padding:4px 9px; font-size:11px;" ${controlsDisabled ? 'disabled' : ''}>✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+      $('lobby-players').querySelectorAll('[data-rm-bot]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const botId = btn.dataset.rmBot;
+          if (state.mode === 'solo') {
+            delete state.room.players[botId];
+            state.room.playerOrder = state.room.playerOrder.filter(x => x !== botId);
+            render();
+          } else {
+            send({ type: 'wb_remove_bot', botId });
+          }
+        });
+      });
+      return;
+    }
+
+    // Arena View (playing or finished)
+    showView('arena');
+    $('hud-round').textContent = r.roundNumber || 1;
+    $('hud-code').textContent = r.code;
+    $('btn-arena-lobby').classList.toggle('hidden', !isHost);
+    $('btn-arena-lobby').disabled = controlsDisabled;
+    $('prompt-text').textContent = r.prompt || '--';
+    $('used-count').textContent = r.usedCount ?? (r.recentWords?.length || 0);
+
+    const turnKey = `${r.turnCount || 0}:${r.activePlayerId || ''}`;
+    const turnChanged = turnKey !== state.lastTurnKey;
+    if (turnChanged) {
+      state.lastTurnKey = turnKey;
+      $('wb-input').value = '';
+    }
+
+    const activeP = r.activePlayerId ? r.players[r.activePlayerId] : null;
+    const isMyTurn = r.status === 'playing' && r.activePlayerId === state.myId;
+    const isValidating = Boolean(r.validating);
+
+    if (r.status === 'playing' && activeP) {
+      if (isValidating) {
+        $('turn-indicator').textContent = '📖 Checking dictionary…';
+      } else {
+        $('turn-indicator').textContent = isMyTurn
+          ? '🔥 YOUR TURN! Type a word!'
+          : `${activeP.avatar} ${activeP.name} is holding the bomb…`;
+      }
+    } else {
+      $('turn-indicator').textContent = r.status === 'finished' ? 'Match complete!' : 'Starting…';
+    }
+
+    const inputEl = $('wb-input');
+    inputEl.disabled = !isMyTurn || isValidating || controlsDisabled;
+    $('btn-submit').disabled = !isMyTurn || isValidating || controlsDisabled;
+    if (isMyTurn && !isValidating && !controlsDisabled) {
+      const ae = document.activeElement;
+      const inOtherInput = ae && (ae.id === 'arena-chat-input' || ae.id === 'input-server-url' || ae.tagName === 'SELECT');
+      if (!inOtherInput && ae !== inputEl) {
+        inputEl.focus();
+      }
+    } else if (!isMyTurn) {
+      inputEl.value = '';
+    }
+
+    $('arena-players').innerHTML = r.playerOrder.map(uid => {
+      const p = r.players[uid];
+      if (!p) return '';
+      const active = r.status === 'playing' && uid === r.activePlayerId;
+      const hostCrown = uid === r.hostId ? '👑 ' : '';
+      const streakBadge = (p.streak || 0) >= 2 ? `<span class="p-streak">🔥${p.streak}</span>` : '';
+      const hearts = p.spectator
+        ? '<span style="font-size:11px; color:var(--info);">Spectating</span>'
+        : (p.alive ? '❤️'.repeat(Math.max(0, p.lives)) : '💀 Out');
+      return `
+        <div class="p-card ${active ? 'active' : ''} ${!p.alive && !p.spectator ? 'dead' : ''}">
+          ${active ? '<span class="p-bomb-tag">💣</span>' : ''}
+          <div class="p-card-top">
+            <span>${escapeHtml(p.avatar)}</span>
+            <span class="p-card-name">${hostCrown}${escapeHtml(p.name)}${uid === state.myId ? ' (You)' : ''}</span>
+            ${streakBadge}
+          </div>
+          <div class="p-hearts">${hearts}</div>
+          <div class="p-last">${p.lastWord ? `✓ ${escapeHtml(p.lastWord)}` : `${p.wordsSolved || 0} solved`}</div>
+        </div>
+      `;
+    }).join('');
+
+    // Hide Bonus Heart Alphabet card when disabled in settings
+    const showBonus = Boolean(r.settings?.bonusLetters);
+    $('bonus-card').classList.toggle('hidden', !showBonus);
+    if (showBonus) {
+      const me = r.players[state.myId];
+      const usedSet = new Set(me?.bonusLetters || []);
+      $('alpha-bar').innerHTML = BONUS_ALPHABET.split('').map(ch =>
+        `<span class="alpha-tile ${usedSet.has(ch) ? 'used' : ''}">${ch}</span>`
+      ).join('');
+    }
+
+    $('recent-words').innerHTML = (r.recentWords || []).slice().reverse().map(item =>
+      `<span class="rw-pill" title="${escapeHtml(item.by)}">${escapeHtml(item.word)}</span>`
+    ).join('') || '<span style="font-size:11px; color:var(--muted);">No words solved yet.</span>';
+
+    updateLivePreview();
+
+    if (r.status === 'finished') {
+      const winner = r.winnerId ? r.players[r.winnerId] : null;
+      $('finish-winner').textContent = winner ? `${winner.avatar} ${winner.name}` : 'No Winner';
+
+      const sorted = r.playerOrder
+        .map(id => r.players[id])
+        .filter(Boolean)
+        .sort((a, b) => {
+          if (a.uid === r.winnerId) return -1;
+          if (b.uid === r.winnerId) return 1;
+          if (a.alive !== b.alive) return a.alive ? -1 : 1;
+          return (b.wordsSolved || 0) - (a.wordsSolved || 0);
+        });
+
+      $('finish-scoreboard').innerHTML = sorted.map((p, idx) => `
+        <div class="sb-row ${p.uid === r.winnerId ? 'winner' : ''}">
+          <span>#${idx + 1} ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}${p.uid === state.myId ? ' (You)' : ''}</span>
+          <span style="color:var(--accent);">${p.wordsSolved || 0} words • ${p.wins || 0} wins</span>
+        </div>
+      `).join('');
+
+      $('btn-rematch').classList.toggle('hidden', !isHost);
+      $('btn-finish-lobby').classList.toggle('hidden', !isHost);
+      $('btn-rematch').disabled = controlsDisabled;
+      $('btn-finish-lobby').disabled = controlsDisabled;
+      $('finish-wait-note').classList.toggle('hidden', isHost);
+      $('finish-modal').classList.remove('hidden');
+    } else {
+      $('finish-modal').classList.add('hidden');
+    }
+  }
+
+  function updateLivePreview() {
+    const r = state.room;
+    const box = $('live-preview');
+    if (!r || r.status !== 'playing' || !r.activePlayerId) {
+      box.innerHTML = '&nbsp;';
+      return;
+    }
+    const isMyTurn = r.activePlayerId === state.myId;
+    const raw = (isMyTurn ? $('wb-input').value : (r.players[r.activePlayerId]?.lastInput || '')).toUpperCase().replace(/[^A-Z]/g, '');
+    if (!raw) {
+      box.innerHTML = '<span style="color:var(--muted); font-size:12px; letter-spacing:0.06em;">waiting for input…</span>';
+      return;
+    }
+    const p = r.prompt || '';
+    const idx = p ? raw.indexOf(p) : -1;
+    if (idx >= 0) {
+      box.innerHTML =
+        escapeHtml(raw.slice(0, idx)) +
+        `<span class="hl-match">${escapeHtml(raw.slice(idx, idx + p.length))}</span>` +
+        escapeHtml(raw.slice(idx + p.length));
+    } else {
+      box.textContent = raw;
+    }
+  }
+
+  function renderChat() {
+    const html = state.chat.map(m => {
+      if (m.kind === 'system') return `<div class="chat-msg system">${escapeHtml(m.text)}</div>`;
+      if (m.kind === 'win') return `<div class="chat-msg win">${escapeHtml(m.text)}</div>`;
+      return `<div class="chat-msg"><span class="chat-sender">${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</div>`;
+    }).join('');
+    ['lobby-chat-log', 'arena-chat-log'].forEach(id => {
+      const el = $(id);
+      if (el) { el.innerHTML = html; el.scrollTop = el.scrollHeight; }
+    });
+  }
+
+  // Smooth Fuse Animation Loop
+  function timerLoop() {
+    const r = state.room;
+    if (r && r.status === 'playing') {
+      const ring = $('fuse-ring');
+      const core = $('bomb-core');
+      if (r.validating) {
+        core.classList.remove('danger');
+        core.classList.add('checking');
+        ring.style.stroke = '#38bdf8';
+        if (typeof r.pausedRemainingMs === 'number') {
+          const totalMs = Math.max(1000, (r.turnDuration || 10) * 1000);
+          const frac = Math.min(1, Math.max(0, r.pausedRemainingMs / totalMs));
+          ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
+          $('timer-readout').textContent = `${(r.pausedRemainingMs / 1000).toFixed(1)}s`;
+        } else {
+          $('timer-readout').textContent = 'Checking…';
+        }
+      } else if (r.turnDeadline > 0) {
+        core.classList.remove('checking');
+        const now = Date.now() + state.clockOffset;
+        const totalMs = Math.max(1000, (r.turnDuration || 10) * 1000);
+        const remMs = Math.max(0, r.turnDeadline - now);
+        const frac = Math.min(1, remMs / totalMs);
+        const sec = remMs / 1000;
+
+        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
+        ring.style.stroke = frac > 0.5 ? '#10b981' : (frac > 0.25 ? '#f59e0b' : '#ef4444');
+        $('timer-readout').textContent = `${sec.toFixed(1)}s`;
+        core.classList.toggle('danger', sec <= 3.0);
+
+        const whole = Math.ceil(sec);
+        if (whole !== state.lastTickSec && whole > 0 && whole <= 5) {
+          state.lastTickSec = whole;
+          SFX.tick(whole <= 2);
+        }
+      }
+    }
+    requestAnimationFrame(timerLoop);
+  }
+
+  // =====================================================================
+  // EVENT BINDINGS
+  // =====================================================================
+  $('input-name').value = state.name;
+  $('avatar-picker').innerHTML = AVATARS.map(a =>
+    `<button type="button" class="avatar-btn ${a === state.avatar ? 'active' : ''}" data-av="${a}">${a}</button>`
+  ).join('');
+  $('avatar-picker').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-av]');
+    if (!btn) return;
+    state.avatar = btn.dataset.av;
+    safeStorageSet(localStorage, 'wb_avatar', state.avatar);
+    $('avatar-picker').querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('active', b === btn));
+  });
+
+  // Server settings popover
+  $('conn-pill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if ($('server-popover').classList.contains('hidden')) openServerPopover();
+    else closeServerPopover();
+  });
+  $('btn-pop-close').addEventListener('click', closeServerPopover);
+  document.addEventListener('click', (e) => {
+    const pop = $('server-popover');
+    if (!pop.classList.contains('hidden') && !pop.contains(e.target) && e.target !== $('conn-pill') && !$('conn-pill').contains(e.target)) {
+      closeServerPopover();
+    }
+  });
+  $('btn-server-connect').addEventListener('click', () => {
+    const raw = $('input-server-url').value.trim();
+    const errEl = $('server-pop-error');
+    if (!raw) {
+      state.customServerUrl = '';
+      safeStorageRemove(localStorage, 'wb_server_url');
+    } else {
+      const normalized = normalizeWsUrl(raw);
+      if (!normalized) {
+        errEl.textContent = 'Enter a valid ws:// or wss:// URL (e.g. ws://localhost:3000).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      state.customServerUrl = normalized;
+      safeStorageSet(localStorage, 'wb_server_url', normalized);
+    }
+    errEl.classList.add('hidden');
+    state.reconnectAttempt = 0;
+    closeServerPopover();
+    connectWs(true);
+  });
+  $('btn-server-reset').addEventListener('click', () => {
+    state.customServerUrl = '';
+    safeStorageRemove(localStorage, 'wb_server_url');
+    $('input-server-url').value = '';
+    $('server-pop-error').classList.add('hidden');
+    state.reconnectAttempt = 0;
+    closeServerPopover();
+    connectWs(true);
+  });
+
+  $('btn-sfx').addEventListener('click', () => {
+    const muted = SFX.toggle();
+    $('btn-sfx').textContent = muted ? '🔇 Muted' : '🔊 SFX';
+  });
+
+  $('btn-create').addEventListener('click', () => {
+    state.chat = [];
+    resetMatchUiState();
+    queueRoomAction({
+      type: 'wb_create',
+      name: getProfileName(),
+      avatar: state.avatar,
+      sessionId: state.sessionId
+    });
+  });
+
+  function joinFromInput() {
+    const raw = $('input-code').value || '';
+    const code = extractRoomCode(raw);
+    $('input-code').value = code;
+    if (code.length < 4 || code.length > 5) {
+      return showHomeError('Enter a valid 4- or 5-character room code (or paste an invite link).');
+    }
+    state.chat = [];
+    resetMatchUiState();
+    queueRoomAction({
+      type: 'wb_join',
+      code,
+      name: getProfileName(),
+      avatar: state.avatar,
+      sessionId: state.sessionId
+    });
+  }
+  $('btn-join').addEventListener('click', joinFromInput);
+  $('input-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinFromInput(); });
+  $('input-code').addEventListener('input', (e) => {
+    const v = e.target.value;
+    // Let full pasted URLs be extracted cleanly
+    if (v.includes('room=') || v.includes('://')) {
+      e.target.value = extractRoomCode(v);
+    } else {
+      e.target.value = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    }
+  });
+
+  $('btn-solo').addEventListener('click', startSoloMode);
+
+  function leaveCurrentRoom() {
+    clearSoloTimers();
+    if (state.mode === 'online' && state.ws && state.ws.readyState === WebSocket.OPEN) {
+      try { state.ws.send(JSON.stringify({ type: 'wb_leave' })); } catch (_) {}
+    }
+    exitToHome('');
+  }
+  $('btn-leave').addEventListener('click', leaveCurrentRoom);
+  $('btn-finish-leave').addEventListener('click', leaveCurrentRoom);
+  $('btn-reconnect-cancel').addEventListener('click', leaveCurrentRoom);
+
+  $('btn-copy-code').addEventListener('click', () => {
+    if (!state.room?.code || state.room.code === 'LOCAL') {
+      return showToast('Room codes are for Live multiplayer rooms.');
+    }
+    copyText(state.room.code, `Copied code ${state.room.code}!`);
+  });
+  $('hud-room-btn').addEventListener('click', () => {
+    if (!state.room?.code || state.room.code === 'LOCAL') return;
+    copyText(state.room.code, `Copied code ${state.room.code}!`);
+  });
+  $('btn-copy-link').addEventListener('click', () => {
+    if (!state.room?.code || state.room.code === 'LOCAL') {
+      return showToast('Invite links are for Live multiplayer rooms.');
+    }
+    const url = `${location.origin}${location.pathname}?room=${state.room.code}`;
+    copyText(url, 'Invite link copied!');
+  });
+
+  $('btn-add-bot').addEventListener('click', () => {
+    if (state.mode === 'solo') {
+      const r = state.room;
+      if (r.playerOrder.length >= 12) return;
+      const usedNames = new Set(Object.values(r.players).map(p => p.name));
+      const pick = BOT_ROSTER.find(b => !usedNames.has(b.name)) || { name: `Bot ${r.playerOrder.length}`, avatar: '🤖' };
+      const id = `bot_${Date.now()}_${Math.floor(Math.random() * 999)}`;
+      r.players[id] = {
+        uid: id,
+        name: pick.name,
+        avatar: pick.avatar,
+        isBot: true,
+        lives: r.settings.lives,
+        maxLives: r.settings.lives,
+        alive: true,
+        spectator: false,
+        wordsSolved: 0,
+        wins: 0,
+        streak: 0,
+        bonusLetters: [],
+        lastWord: '',
+        lastInput: ''
+      };
+      r.playerOrder.push(id);
+      render();
+    } else {
+      send({ type: 'wb_add_bot' });
+    }
+  });
+
+  function applySettingsChange() {
+    const patch = {
+      lives: Number($('set-lives').value),
+      turnDuration: Number($('set-duration').value),
+      difficulty: $('set-diff').value,
+      dictMode: $('set-dict').value,
+      bonusLetters: $('set-bonus').checked
+    };
+    if (state.mode === 'solo' && state.room) {
+      Object.assign(state.room.settings, patch);
+      Object.values(state.room.players).forEach(p => { p.lives = patch.lives; p.maxLives = patch.lives; });
+      render();
+    } else {
+      send({ type: 'wb_settings', patch });
+    }
+  }
+  ['set-lives','set-duration','set-diff','set-dict','set-bonus'].forEach(id => $(id).addEventListener('change', applySettingsChange));
+
+  function triggerStart() {
+    if (state.mode === 'solo') soloStartMatch();
+    else send({ type: 'wb_start' });
+  }
+  $('btn-start').addEventListener('click', triggerStart);
+  $('btn-rematch').addEventListener('click', triggerStart);
+
+  function triggerLobby() {
+    if (state.mode === 'solo') soloReturnToLobby();
+    else send({ type: 'wb_return_lobby' });
+  }
+  $('btn-arena-lobby').addEventListener('click', triggerLobby);
+  $('btn-finish-lobby').addEventListener('click', triggerLobby);
+
+  // Preserve caret position when uppercasing & stripping non-letters
+  $('wb-input').addEventListener('input', (e) => {
+    const el = e.target;
+    const raw = el.value;
+    const start = el.selectionStart ?? raw.length;
+    const end = el.selectionEnd ?? raw.length;
+    const clean = raw.toUpperCase().replace(/[^A-Z]/g, '');
+    if (raw !== clean) {
+      const cleanBeforeStart = raw.slice(0, start).replace(/[^a-zA-Z]/g, '').length;
+      const cleanBeforeEnd = raw.slice(0, end).replace(/[^a-zA-Z]/g, '').length;
+      el.value = clean;
+      try { el.setSelectionRange(cleanBeforeStart, cleanBeforeEnd); } catch (_) {}
+    }
+    updateLivePreview();
+    if (state.mode === 'online' && state.room?.activePlayerId === state.myId && !state.reconnecting) {
+      const now = Date.now();
+      if (now - state.typingLastSent > 70 || clean === '') {
+        state.typingLastSent = now;
+        send({ type: 'wb_typing', text: clean });
+      }
+    }
+  });
+
+  $('submit-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const word = $('wb-input').value.trim();
+    if (!word) return;
+    if (state.mode === 'solo') soloSubmit(word);
+    else if (!state.room?.validating && !state.reconnecting) send({ type: 'wb_submit', word });
+  });
+
+  function wireChat(formId, inputId) {
+    $(formId).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $(inputId).value.trim();
+      if (!text) return;
+      $(inputId).value = '';
+      if (state.mode === 'solo') {
+        state.chat.push({ sender: `${state.avatar} ${getProfileName()}`, text, kind: 'chat' });
+        renderChat();
+      } else {
+        send({ type: 'wb_chat', text });
+      }
+    });
+  }
+  wireChat('lobby-chat-form', 'lobby-chat-input');
+  wireChat('arena-chat-form', 'arena-chat-input');
+
+  // Boot
+  render();
+  connectWs(false);
+  requestAnimationFrame(timerLoop);
+})();
+</script>
+</body>
+</html>
